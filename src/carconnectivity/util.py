@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, NoReturn
 
 import argparse
+import copy
 import logging
 import logging.handlers
 import re
@@ -17,6 +18,9 @@ from ntplib import NTPClient, NTPException
 
 if TYPE_CHECKING:
     from typing import Dict, Tuple, Any, MutableSequence, Optional
+
+# Matches the password in the userinfo part of a URL, e.g. 'secret' in 'postgresql://user:secret@host/db'
+URL_PASSWORD_REGEX: re.Pattern[str] = re.compile(r'(://[^:/@\s]*:)[^/?#\s]*@')
 
 
 def robust_time_parse(time_string: str) -> datetime:
@@ -65,6 +69,8 @@ def log_extra_keys(log: logging.Logger, where: str, dictionary: Dict[str, Any], 
 def config_remove_credentials(config: Dict[str, Any]) -> Dict[str, Any]:
     """
     Removes any credentials from the configuration dictionary.
+    Passwords contained in URLs (e.g. 'postgresql://user:password@host/db') are masked as well.
+    The passed configuration dictionary is not modified.
 
     Args:
         config (Dict[str, Any]): The configuration dictionary to remove credentials from.
@@ -80,10 +86,14 @@ def config_remove_credentials(config: Dict[str, Any]) -> Dict[str, Any]:
                 for i, item in enumerate(config[key]):
                     if isinstance(item, dict):
                         config[key][i] = __recursive_remove_credentials(item)
+                    elif isinstance(item, str):
+                        config[key][i] = URL_PASSWORD_REGEX.sub(r'\1***@', item)
+            if isinstance(config[key], str):
+                config[key] = URL_PASSWORD_REGEX.sub(r'\1***@', config[key])
             if 'pin' in key.lower() or 'secret' in key.lower() or 'password' in key.lower() or 'token' in key.lower() or 'api_key' in key.lower():
                 config[key] = '***'
         return config
-    config_copy: dict[str, Any] = config.copy()
+    config_copy: dict[str, Any] = copy.deepcopy(config)
     __recursive_remove_credentials(config_copy)
     return config_copy
 
