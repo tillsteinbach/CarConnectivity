@@ -1024,7 +1024,9 @@ class RangeAttribute(FloatAttribute[Length]):
         Returns:
             str: The range in the locale.
 
-        Converts the range to miles if the locale is 'en_US', 'en_GB', 'en_LR', 'en_MM', otherwise converts to kilometers.
+        Converts kilometers to miles and meters to feet if the locale is 'en_US', 'en_GB', 'en_LR', 'en_MM', and miles to
+        kilometers and feet to meters otherwise. The scale is kept: an altitude in meters stays in meters (or feet), it
+        is not turned into kilometers.
         """
         if locale is None:
             return self.value, self.unit
@@ -1034,7 +1036,12 @@ class RangeAttribute(FloatAttribute[Length]):
                 return self.range_in(Length.MI), Length.MI
             if self.unit == Length.M:
                 return self.range_in(Length.FT), Length.FT
-        return self.range_in(Length.KM), Length.KM
+            return self.value, self.unit
+        if self.unit == Length.MI:
+            return self.range_in(Length.KM), Length.KM
+        if self.unit == Length.FT:
+            return self.range_in(Length.M), Length.M
+        return self.value, self.unit
 
 
 class SpeedAttribute(FloatAttribute[Speed]):
