@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 ### Fixed
 - `DuplicateFilter` no longer raises `KeyError` when a module logs at a level it has not used before. The level was read from `_last_log[module]` before checking that it was present, so the exception escaped through `logging.Handler.handle` into the caller.
+- `RangeAttribute.in_locale` keeps the scale of the value. With a metric locale it returned every length in kilometers, so the position's `altitude` in meters was published as 0.118 km instead of 118 m. Metric locales now turn miles into kilometers and feet into meters and leave meters and kilometers as they are; imperial locales still turn kilometers into miles and meters into feet.
 
 ## [0.11.11] - 2026-09-01
 ### Fixed
