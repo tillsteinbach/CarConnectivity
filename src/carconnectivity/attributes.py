@@ -1032,16 +1032,12 @@ class RangeAttribute(FloatAttribute[Length]):
             return self.value, self.unit
         miles_locales: list[str] = ['en_US', 'en_GB', 'en_LR', 'en_MM']
         if any(locale.startswith(loc) for loc in miles_locales):
-            if self.unit == Length.KM:
-                return self.range_in(Length.MI), Length.MI
-            if self.unit == Length.M:
-                return self.range_in(Length.FT), Length.FT
+            target: Optional[Length] = {Length.KM: Length.MI, Length.M: Length.FT}.get(self.unit)
+        else:
+            target = {Length.MI: Length.KM, Length.FT: Length.M}.get(self.unit)
+        if target is None:
             return self.value, self.unit
-        if self.unit == Length.MI:
-            return self.range_in(Length.KM), Length.KM
-        if self.unit == Length.FT:
-            return self.range_in(Length.M), Length.M
-        return self.value, self.unit
+        return self.range_in(target), target
 
 
 class SpeedAttribute(FloatAttribute[Speed]):
